@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DNS Profile Generator</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: linear-gradient(135deg, #1a0040, #0d0b33);
+      color: #fff;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #d6d3ff;
+      text-shadow: 0 0 10px #9333ea;
+    }
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: rgba(20, 20, 60, 0.6);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 0 20px rgba(147, 51, 234, 0.3);
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: 500;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border-radius: 8px;
+      border: none;
+      background: #2a2255;
+      color: #fff;
+      font-size: 1rem;
+    }
+    input::placeholder {
+      color: #c9c5ff;
+    }
+    button {
+      margin-top: 20px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      background: linear-gradient(90deg, #4f46e5, #9333ea);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #9333ea;
+    }
+    button:hover {
+      box-shadow: 0 0 20px #9333ea;
+    }
+    pre {
+      margin-top: 20px;
+      background: #1c1c3c;
+      padding: 15px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: #e0e0ff;
+    }
+  </style>
+</head>
+<body>
+  <h1>DNS Profile Generator</h1>
+  <div class="container">
+    <label>DNS/Profile Name</label>
+    <input type="text" id="name" placeholder="My DNS Profile" />
+
+    <label>Primary DNS</label>
+    <input type="text" id="primary" placeholder="1.1.1.1" value="1.1.1.1" />
+
+    <label>Secondary DNS (optional)</label>
+    <input type="text" id="secondary" placeholder="1.0.0.1" />
+
+    <label>Profile Identifier (e.g., ad blocker link)</label>
+    <input type="text" id="identifier" placeholder="com.example.adblock" value="com.adblock.dns" />
+
+    <label>Payload UUID (optional)</label>
+    <input type="text" id="uuid" placeholder="Auto-generated if blank" />
+
+    <label>Description</label>
+    <input type="text" id="desc" placeholder="Blocks ads using custom DNS" />
+
+    <button onclick="generateConfig()">Generate & Download .mobileconfig</button>
+
+    <pre id="preview">Preview will appear here...</pre>
+  </div>
+
+  <script>
+    function generateUUID() {
+      return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
+        (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
+      );
+    }
+
+    function generateConfig() {
+      const name = document.getElementById('name').value.trim() || 'DNS Profile';
+      const primary = document.getElementById('primary').value.trim() || '1.1.1.1';
+      const secondary = document.getElementById('secondary').value.trim();
+      const identifier = document.getElementById('identifier').value.trim() || 'com.example.dns';
+      const uuid = document.getElementById('uuid').value.trim() || generateUUID();
+      const desc = document.getElementById('desc').value.trim() || 'Custom DNS configuration';
+
+      const dnsArray = secondary ? `<array><string>${primary}</string><string>${secondary}</string></array>` :
+                                   `<array><string>${primary}</string></array>`;
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>DNSSettings</key>
+      <dict>
+        <key>ServerAddresses</key>
+        ${dnsArray}
+      </dict>
+      <key>PayloadDescription</key>
+      <string>${desc}</string>
+      <key>PayloadDisplayName</key>
+      <string>${name}</string>
+      <key>PayloadIdentifier</key>
+      <string>${identifier}</string>
+      <key>PayloadType</key>
+      <string>com.apple.dnsSettings.managed</string>
+      <key>PayloadUUID</key>
+      <string>${uuid}</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key>
+  <string>${name}</string>
+  <key>PayloadIdentifier</key>
+  <string>${identifier}</string>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>${uuid}</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>`;
+
+      document.getElementById('preview').textContent = xml;
+
+      const blob = new Blob([xml], { type: 'application/x-apple-aspen-config' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${name.replace(/\s+/g, '_')}.mobileconfig`;
+      link.click();
+    }
+  </script>
+</body>
+</html>
